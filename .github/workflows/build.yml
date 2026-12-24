@@ -1,0 +1,48 @@
+name: Build Rootless Deb
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git fakeroot dpkg-dev ldid xz-utils curl libz-dev
+
+      - name: Install Theos
+        run: |
+          git clone --recursive https://github.com/theos/theos.git ~/theos
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+
+      - name: Download iOS 14.5 SDK
+        run: |
+          mkdir -p "$THEOS/sdks"
+          git clone --depth=1 https://github.com/theos/sdks.git /tmp/theos-sdks
+          cp -R /tmp/theos-sdks/iPhoneOS14.5.sdk "$THEOS/sdks/"
+          rm -rf /tmp/theos-sdks
+
+      - name: Build rootless package
+        env:
+          THEOS_PACKAGE_SCHEME: rootless
+        run: |
+          # Override PREFIX so the Makefile uses the Linux/GitHub runner toolchain
+          # instead of the hardcoded $(THEOS)/toolchain/Xcode16.xctoolchain/usr/bin/
+          make clean package THEOS_PACKAGE_SCHEME=rootless FINALPACKAGE=1 PREFIX=
+
+      - name: Upload rootless .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BoringSSLCertFix-rootless
+          path: packages/*-rootless.deb
+          if-no-files-found: error
