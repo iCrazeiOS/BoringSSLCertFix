@@ -18,7 +18,12 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential git fakeroot dpkg-dev ldid xz-utils curl libz-dev
+          sudo apt-get install -y build-essential git fakeroot dpkg-dev xz-utils curl libz-dev
+
+          curl -fsSL "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64" \
+            -o /tmp/ldid
+          chmod +x /tmp/ldid
+          sudo mv /tmp/ldid /usr/local/bin/ldid
 
       - name: Install Theos
         run: |
