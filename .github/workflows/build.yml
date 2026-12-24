@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository
@@ -17,26 +17,12 @@ jobs:
 
       - name: Install dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential git fakeroot dpkg-dev xz-utils curl libz-dev
-
-          curl -fsSL "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64" \
-            -o /tmp/ldid
-          chmod +x /tmp/ldid
-          sudo mv /tmp/ldid /usr/local/bin/ldid
+          brew install ldid dpkg fakeroot xz
 
       - name: Install Theos
         run: |
           git clone --recursive https://github.com/theos/theos.git ~/theos
           echo "THEOS=$HOME/theos" >> $GITHUB_ENV
-
-      - name: Install Theos iOS toolchain (Linux)
-        run: |
-          mkdir -p "$THEOS/toolchain"
-          curl -fsSL "https://github.com/theos/toolchain/releases/latest/download/linux-amd64-v2.tar.xz" \
-            -o /tmp/theos-toolchain.tar.xz
-          tar -xf /tmp/theos-toolchain.tar.xz -C "$THEOS/toolchain"
-          rm -f /tmp/theos-toolchain.tar.xz
 
       - name: Download iOS 14.5 SDK
         run: |
@@ -49,10 +35,6 @@ jobs:
         env:
           THEOS_PACKAGE_SCHEME: rootless
         run: |
-          # Point the Makefile's hardcoded Xcode16.xctoolchain path at the Linux toolchain
-          mkdir -p "$THEOS/toolchain/Xcode16.xctoolchain/usr"
-          TOOLCHAIN_DIR="$(find "$THEOS/toolchain" -maxdepth 2 -name 'bin' -type d | head -n 1 | xargs dirname)"
-          ln -sfn "$TOOLCHAIN_DIR/bin" "$THEOS/toolchain/Xcode16.xctoolchain/usr/bin"
           make clean package THEOS_PACKAGE_SCHEME=rootless FINALPACKAGE=1
 
       - name: Upload rootless .deb artifact
